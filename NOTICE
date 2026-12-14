@@ -19,6 +19,12 @@ The fixes for CVE-2026-111182 and CVE-2026-111189 follow meteorjson commits
 the 3.6.6 sources, which differ from meteorjson's; meteorjson's versions of
 those files are under the Mozilla Public License 2.0.
 
+The numpy.datetime64 fixes in 3.6.6+nextgeo.2 are upstream orjson commit
+3ba8238d8bac85d231f097aeecad7c7e5d6a8274 (released in orjson 3.6.8) and a
+conversion written for 3.6.6 that follows meteorjson commits
+a39e5feda6f87cb11f0ffcf1087935ae86e03521 and
+daeaaca7bbb85f4557707a436bbe5387b8c1a4d9.
+
 test/test_released_memoryview.py contains a test from meteorjson
 (test/test_issue24.py) and is under the Mozilla Public License 2.0
 (LICENSE-MPL-2.0). test/test_key_cache.py contains a test from meteorjson's

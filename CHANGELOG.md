@@ -1,5 +1,20 @@
 # Changelog
 
+## 3.6.6+nextgeo.2 - 2026-12-14
+
+### Fixed
+
+- `orjson.dumps()` with `OPT_SERIALIZE_NUMPY` raises `JSONEncodeError` for a
+`numpy.datetime64` that is NaT, out of range or has a unit that is a multiple
+(e.g. `datetime64[2s]`), and for one in a row of a multi-dimensional array,
+instead of aborting the process. Years outside 0 to 9999 raise instead of
+being written as invalid RFC 3339, and huge week, day, hour and minute values
+no longer wrap around to a wrong date. The generic unit is upstream 3.6.8's
+fix.
+- Months before 1970 are serialized as the right month instead of aborting or
+raising.
+- Release a numpy dtype descriptor only after its unit string has been read.
+
 ## 3.6.6+nextgeo.1 - 2026-12-14
 
 orjson-nextgeo: orjson 3.6.6 with security fixes ported from Trail of Bits'

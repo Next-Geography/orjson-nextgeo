@@ -1,6 +1,6 @@
 [project]
 name = "orjson-nextgeo"
-version = "3.6.6+nextgeo.1"
+version = "3.6.6+nextgeo.2"
 description = "orjson 3.6.6 with security fixes from Trail of Bits' meteorjson, maintained by Next Geography"
 readme = "README.md"
 license = { text = "Apache-2.0 OR MIT" }

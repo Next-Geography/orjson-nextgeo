@@ -34,6 +34,11 @@ on every write and grows the buffer; `test/test_dumps_bounds.py` checks the
 payloads that overflow the affected releases. The same holds for the older
 CVE-2025-67221 (`dumps()` object close, orjson before 3.11.6).
 
+Since 3.6.6+nextgeo.2, `numpy.datetime64` values that 3.6.6 could not
+represent (NaT, out of range, a multiple of a unit) raise `JSONEncodeError`
+under `OPT_SERIALIZE_NUMPY` instead of aborting the process, and months before
+1970 are serialized correctly. Years outside 0 to 9999 raise as well.
+
 See [NOTICE](NOTICE) for provenance and licences, and the
 [CHANGELOG](CHANGELOG.md) for the changes on top of 3.6.6.
 
@@ -46,7 +51,7 @@ maturin 1.9, from the repository root:
 docker build -f nextgeo/wheel.Dockerfile --output type=local,dest=dist .
 ```
 
-This writes `dist/orjson_nextgeo-3.6.6+nextgeo.1-cp38-cp38-manylinux_2_17_x86_64.manylinux2014_x86_64.whl`.
+This writes `dist/orjson_nextgeo-3.6.6+nextgeo.2-cp38-cp38-manylinux_2_17_x86_64.manylinux2014_x86_64.whl`.
 The build script reads the target interpreter from `PYO3_PYTHON`, which
 maturin sets; it falls back to `python` on `PATH`, which must then be the
 interpreter the wheel is built for.
