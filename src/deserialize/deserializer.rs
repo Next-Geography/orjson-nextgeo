@@ -158,7 +158,7 @@ impl<'de> Visitor<'de> for JsonValue {
                             CachedKey::new(pyob)
                         },
                     );
-                    pykey = entry.get();
+                    pykey = entry.get(&key);
                     pyhash = unsafe { (*pykey.cast::<PyASCIIObject>()).hash }
                 }
             }
