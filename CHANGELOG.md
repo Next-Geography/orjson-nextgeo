@@ -1,5 +1,25 @@
 # Changelog
 
+## 3.6.6+nextgeo.1 - 2026-12-14
+
+orjson-nextgeo: orjson 3.6.6 with security fixes ported from Trail of Bits'
+meteorjson, maintained by Next Geography.
+
+### Fixed
+
+- `orjson.loads()` no longer decodes two different object keys with the same
+cache hash as the same key (CVE-2026-111182, GHSA-8w9h-qcf8-jg86).
+- `orjson.loads()` raises `JSONDecodeError` for a released `memoryview`
+instead of reading its buffer (CVE-2026-111189, GHSA-xx49-6mph-j9xm).
+
+### Changed
+
+- Distribution name `orjson-nextgeo`; the module is still `orjson`.
+- Build with maturin 1.x and PEP 621 metadata. The build script reads the
+target interpreter from `PYO3_PYTHON`.
+- Add regression tests for the `dumps()` buffer overflows CVE-2026-120505,
+CVE-2026-120506 and CVE-2026-111186, which do not affect 3.6.6.
+
 ## 3.6.6 - 2022-01-21
 
 ### Changed

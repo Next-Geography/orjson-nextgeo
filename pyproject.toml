@@ -1,13 +1,39 @@
 [project]
-name = "orjson"
-repository = "https://github.com/ijl/orjson"
+name = "orjson-nextgeo"
+version = "3.6.6+nextgeo.1"
+description = "orjson 3.6.6 with security fixes from Trail of Bits' meteorjson, maintained by Next Geography"
+readme = "README.md"
+license = { text = "Apache-2.0 OR MIT" }
+requires-python = ">=3.8,<3.11"
+authors = [{ name = "ijl", email = "ijl@mailbox.org" }]
+maintainers = [{ name = "Next Geography" }]
+keywords = ["fast", "json", "dataclass", "dataclasses", "datetime", "rfc", "8259", "3339"]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: Apache Software License",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: POSIX :: Linux",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.8",
+    "Programming Language :: Python :: Implementation :: CPython",
+    "Programming Language :: Python",
+    "Programming Language :: Rust",
+    "Typing :: Typed",
+]
+
+[project.urls]
+Source = "https://github.com/Next-Geography/orjson-nextgeo"
+Upstream = "https://github.com/ijl/orjson"
+Fixes = "https://github.com/trailofbits/meteorjson"
 
 [build-system]
 build-backend = "maturin"
-requires = ["maturin>=0.12.6,<0.13"]
+requires = ["maturin>=1.8,<2"]
 
 [tool.maturin]
-sdist-include = ["build.rs", "Cargo.lock"]
+bindings = "pyo3"
+module-name = "orjson"
 strip = true
 
 [tool.black]

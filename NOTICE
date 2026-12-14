@@ -1,0 +1,26 @@
+orjson-nextgeo
+==============
+
+orjson-nextgeo is orjson 3.6.6 (https://github.com/ijl/orjson, tag 3.6.6,
+commit c196f0e55bd51d3693d381ccc06f2fd4b5443d86) with security fixes ported
+from Trail of Bits' meteorjson (https://github.com/trailofbits/meteorjson),
+maintained by Next Geography for LAPGIS until LAPGIS moves to a newer
+Python. It is not upstream orjson or meteorjson and is not endorsed by their
+authors.
+
+orjson is Copyright ijl and its contributors, licensed under the Apache
+License 2.0 or the MIT license, at your option (LICENSE-APACHE, LICENSE-MIT).
+The changes Next Geography made on top of orjson 3.6.6 are offered under the
+same terms.
+
+The fixes for CVE-2026-111182 and CVE-2026-111189 follow meteorjson commits
+12458e50320a5b0c2fdb5f54a5577dd4bb482d10 and
+20b2e23b1429463a8469577e8773c74d019c3e9f. They were written again against
+the 3.6.6 sources, which differ from meteorjson's; meteorjson's versions of
+those files are under the Mozilla Public License 2.0.
+
+test/test_released_memoryview.py contains a test from meteorjson
+(test/test_issue24.py) and is under the Mozilla Public License 2.0
+(LICENSE-MPL-2.0). test/test_key_cache.py contains a test from meteorjson's
+test/test_dict.py, which is under the Apache License 2.0 or the MIT license.
+Tests are not part of the built wheel.

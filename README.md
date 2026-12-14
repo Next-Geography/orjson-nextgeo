@@ -1,3 +1,60 @@
+# orjson-nextgeo
+
+`orjson-nextgeo` is [orjson](https://github.com/ijl/orjson) 3.6.6 with the
+fixes for the orjson vulnerabilities disclosed in December 2026, ported from
+Trail of Bits' [meteorjson](https://github.com/trailofbits/meteorjson). It is
+maintained by Next Geography for LAPGIS, which runs on CPython 3.8, until
+LAPGIS moves to a newer Python and a maintained orjson release.
+
+It is neither upstream orjson nor meteorjson, and is not endorsed by their
+authors. Report problems with this package to Next Geography, not to them.
+
+- Distribution name `orjson-nextgeo`; the import name stays `orjson`. It
+  replaces `orjson==3.6.6` with the same API and output. Do not install it
+  next to `orjson`: both provide the `orjson` module.
+- Version `3.6.6+nextgeo.N`: a PEP 440 local version, upstream release 3.6.6
+  with Next Geography patch level N. `orjson.__version__` stays `3.6.6`, as
+  code that parses it expects; `importlib.metadata.version("orjson-nextgeo")`
+  gives the patch level.
+- Built and tested for CPython 3.8 on Linux x86_64 (manylinux2014). It is not
+  published to PyPI.
+
+| CVE | Advisory | Issue | orjson 3.6.6 | Here |
+| --- | --- | --- | --- | --- |
+| CVE-2026-111182 | [GHSA-8w9h-qcf8-jg86](https://github.com/advisories/GHSA-8w9h-qcf8-jg86) | `loads()` reuses a cached key on a hash match without comparing it | affected | fixed, from meteorjson 12458e5 |
+| CVE-2026-111189 | [GHSA-xx49-6mph-j9xm](https://github.com/advisories/GHSA-xx49-6mph-j9xm) | `loads()` reads a released `memoryview` | affected | fixed, from meteorjson 20b2e23 |
+| CVE-2026-120505 | [VU#691395](https://kb.cert.org/vuls/id/691395) | `dumps()` writes closing brackets past the buffer | not affected | regression test |
+| CVE-2026-120506 | [GHSA-x24x-6cph-g679](https://github.com/advisories/GHSA-x24x-6cph-g679), [VU#691395](https://kb.cert.org/vuls/id/691395) | `dumps()` writes closing brackets, or NumPy float64 arrays, past the buffer | not affected | regression test |
+| CVE-2026-111186 | [GHSA-gxwc-9pfr-x84p](https://github.com/advisories/GHSA-gxwc-9pfr-x84p) | `dumps()` writes numbers into space used up by strings (3.12 and later) | not affected | regression test |
+
+The `dumps()` overflows are in the serializer orjson gained in 3.8.4 and
+rewrote in 3.12.0, which writes into space reserved earlier without checking
+it. orjson 3.6.6 writes all output through a writer that checks the capacity
+on every write and grows the buffer; `test/test_dumps_bounds.py` checks the
+payloads that overflow the affected releases. The same holds for the older
+CVE-2025-67221 (`dumps()` object close, orjson before 3.11.6).
+
+See [NOTICE](NOTICE) for provenance and licences, and the
+[CHANGELOG](CHANGELOG.md) for the changes on top of 3.6.6.
+
+### Building
+
+The wheel is built in a manylinux2014 container with Rust 1.90 and
+maturin 1.9, from the repository root:
+
+```sh
+docker build -f nextgeo/wheel.Dockerfile --output type=local,dest=dist .
+```
+
+This writes `dist/orjson_nextgeo-3.6.6+nextgeo.1-cp38-cp38-manylinux_2_17_x86_64.manylinux2014_x86_64.whl`.
+The build script reads the target interpreter from `PYO3_PYTHON`, which
+maturin sets; it falls back to `python` on `PATH`, which must then be the
+interpreter the wheel is built for.
+
+The rest of this file is the README of upstream orjson 3.6.6.
+
+---
+
 # orjson
 
 orjson is a fast, correct JSON library for Python. It

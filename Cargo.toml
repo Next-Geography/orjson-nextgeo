@@ -7,8 +7,8 @@ edition = "2018"
 resolver = "2"
 rust-version = "1.54"
 license = "Apache-2.0 OR MIT"
-repository = "https://github.com/ijl/orjson"
-homepage = "https://github.com/ijl/orjson"
+repository = "https://github.com/Next-Geography/orjson-nextgeo"
+homepage = "https://github.com/Next-Geography/orjson-nextgeo"
 readme = "README.md"
 keywords = ["fast", "json", "dataclass", "dataclasses", "datetime", "rfc", "8259", "3339"]
 include = [
@@ -17,6 +17,8 @@ include = [
     "data/*",
     "LICENSE-APACHE",
     "LICENSE-MIT",
+    "LICENSE-MPL-2.0",
+    "NOTICE",
     "pyproject.toml",
     "README.md",
     "src/*",
@@ -27,27 +29,6 @@ include = [
 [lib]
 name = "orjson"
 crate-type = ["cdylib"]
-
-[package.metadata.maturin]
-requires-python = ">=3.7"
-classifiers = [
-    "Development Status :: 5 - Production/Stable",
-    "Intended Audience :: Developers",
-    "License :: OSI Approved :: Apache Software License",
-    "License :: OSI Approved :: MIT License",
-    "Operating System :: MacOS",
-    "Operating System :: Microsoft :: Windows",
-    "Operating System :: POSIX :: Linux",
-    "Programming Language :: Python :: 3",
-    "Programming Language :: Python :: 3.10",
-    "Programming Language :: Python :: 3.7",
-    "Programming Language :: Python :: 3.8",
-    "Programming Language :: Python :: 3.9",
-    "Programming Language :: Python :: Implementation :: CPython",
-    "Programming Language :: Python",
-    "Programming Language :: Rust",
-    "Typing :: Typed",
-]
 
 [features]
 default = []
