@@ -4,7 +4,7 @@ use crate::typeref::{ARRAY_STRUCT_STR, DESCR_STR, DTYPE_STR, NUMPY_TYPES};
 use chrono::{Datelike, NaiveDate, NaiveDateTime, Timelike};
 use pyo3::ffi::*;
 use serde::ser::{self, Serialize, SerializeSeq, Serializer};
-use std::convert::TryInto;
+use std::convert::TryFrom;
 use std::fmt;
 use std::ops::DerefMut;
 use std::os::raw::{c_char, c_int, c_void};
@@ -239,7 +239,9 @@ impl<'p> Serialize for NumpyArray {
         if self.depth >= self.shape().len() || self.shape()[self.depth] != 0 {
             if !self.children.is_empty() {
                 for child in &self.children {
-                    seq.serialize_element(child).unwrap();
+                    // A child can fail, e.g. on an unrepresentable datetime64;
+                    // return the error instead of panicking (which aborts).
+                    seq.serialize_element(child)?;
                 }
             } else {
                 let data_ptr = self.data();
@@ -305,7 +307,7 @@ impl<'p> Serialize for NumpyArray {
                             let dt = unit
                                 .datetime(each, self.opts)
                                 .map_err(NumpyDateTimeError::into_serde_err)?;
-                            seq.serialize_element(&dt).unwrap();
+                            seq.serialize_element(&dt)?;
                         }
                     }
                 }
@@ -719,11 +721,18 @@ impl NumpyDatetimeUnit {
         let dtype = ffi!(PyObject_GetAttr(ptr, DTYPE_STR));
         let descr = ffi!(PyObject_GetAttr(dtype, DESCR_STR));
         ffi!(Py_DECREF(dtype));
+        // `descr` is a new list that owns the tuple and the str read below,
+        // so it is released only after the str has been read.
         let el0 = ffi!(PyList_GET_ITEM(descr, 0));
-        ffi!(Py_DECREF(descr));
         let descr_str = ffi!(PyTuple_GET_ITEM(el0, 1));
         let mut str_size: pyo3::ffi::Py_ssize_t = 0;
         let uni = crate::unicode::read_utf8_from_str(descr_str, &mut str_size);
+        let unit = Self::from_descr(uni, str_size);
+        ffi!(Py_DECREF(descr));
+        unit
+    }
+
+    fn from_descr(uni: *const u8, str_size: pyo3::ffi::Py_ssize_t) -> Self {
         if str_size < 5 {
             return Self::NaT;
         }
@@ -745,60 +754,59 @@ impl NumpyDatetimeUnit {
             "fs" => Self::Femtoseconds,
             "as" => Self::Attoseconds,
             "generic" => Self::Generic,
-            _ => unreachable!(),
+            // A multiple of a unit, e.g. "2s" or "10ms": not supported.
+            _ => Self::Generic,
         }
     }
 
     /// Return a `NumpyDatetime64Repr` for a value in array with this unit.
     ///
-    /// Returns an `Err(NumpyDateTimeError)` if the value is invalid for this unit.
+    /// Returns an `Err(NumpyDateTimeError)` if the value is invalid for this
+    /// unit, if converting it overflows, or if its year is outside 0 to 9999:
+    /// RFC 3339 has four-digit years and `DateTimeBuffer` is sized for them.
+    /// NaT (i64::MIN) is never representable.
     fn datetime(&self, val: i64, opts: Opt) -> Result<NumpyDatetime64Repr, NumpyDateTimeError> {
-        match self {
-            Self::Years => Ok(NaiveDate::from_ymd(
-                (val + 1970)
-                    .try_into()
-                    .map_err(|_| NumpyDateTimeError::Unrepresentable { unit: *self, val })?,
-                1,
-                1,
-            )
-            .and_hms(0, 0, 0)),
-            Self::Months => Ok(NaiveDate::from_ymd(
-                (val / 12 + 1970)
-                    .try_into()
-                    .map_err(|_| NumpyDateTimeError::Unrepresentable { unit: *self, val })?,
-                (val % 12 + 1)
-                    .try_into()
-                    .map_err(|_| NumpyDateTimeError::Unrepresentable { unit: *self, val })?,
-                1,
-            )
-            .and_hms(0, 0, 0)),
-            Self::Weeks => Ok(NaiveDateTime::from_timestamp(val * 7 * 24 * 60 * 60, 0)),
-            Self::Days => Ok(NaiveDateTime::from_timestamp(val * 24 * 60 * 60, 0)),
-            Self::Hours => Ok(NaiveDateTime::from_timestamp(val * 60 * 60, 0)),
-            Self::Minutes => Ok(NaiveDateTime::from_timestamp(val * 60, 0)),
-            Self::Seconds => Ok(NaiveDateTime::from_timestamp(val, 0)),
-            Self::Milliseconds => Ok(NaiveDateTime::from_timestamp(
-                val / 1_000,
-                (val % 1_000 * 1_000_000)
-                    .try_into()
-                    .map_err(|_| NumpyDateTimeError::Unrepresentable { unit: *self, val })?,
-            )),
-            Self::Microseconds => Ok(NaiveDateTime::from_timestamp(
-                val / 1_000_000,
-                (val % 1_000_000 * 1_000)
-                    .try_into()
-                    .map_err(|_| NumpyDateTimeError::Unrepresentable { unit: *self, val })?,
-            )),
-            Self::Nanoseconds => Ok(NaiveDateTime::from_timestamp(
-                val / 1_000_000_000,
-                (val % 1_000_000_000)
-                    .try_into()
-                    .map_err(|_| NumpyDateTimeError::Unrepresentable { unit: *self, val })?,
-            )),
-            _ => Err(NumpyDateTimeError::UnsupportedUnit(*self)),
+        let dt = match self {
+            Self::Years => val
+                .checked_add(1970)
+                .and_then(|year| i32::try_from(year).ok())
+                .and_then(|year| NaiveDate::from_ymd_opt(year, 1, 1))
+                .map(|date| date.and_hms(0, 0, 0)),
+            Self::Months => val
+                .div_euclid(12)
+                .checked_add(1970)
+                .and_then(|year| i32::try_from(year).ok())
+                .and_then(|year| NaiveDate::from_ymd_opt(year, (val.rem_euclid(12) + 1) as u32, 1))
+                .map(|date| date.and_hms(0, 0, 0)),
+            Self::Weeks => datetime_from_seconds(val, 7 * 24 * 60 * 60),
+            Self::Days => datetime_from_seconds(val, 24 * 60 * 60),
+            Self::Hours => datetime_from_seconds(val, 60 * 60),
+            Self::Minutes => datetime_from_seconds(val, 60),
+            Self::Seconds => datetime_from_seconds(val, 1),
+            Self::Milliseconds => datetime_from_fraction(val, 1_000, 1_000_000),
+            Self::Microseconds => datetime_from_fraction(val, 1_000_000, 1_000),
+            Self::Nanoseconds => datetime_from_fraction(val, 1_000_000_000, 1),
+            _ => return Err(NumpyDateTimeError::UnsupportedUnit(*self)),
+        };
+        match dt {
+            Some(dt) if (0..=9999).contains(&dt.year()) => Ok(NumpyDatetime64Repr { dt, opts }),
+            _ => Err(NumpyDateTimeError::Unrepresentable { unit: *self, val }),
         }
-        .map(|dt| NumpyDatetime64Repr { dt, opts })
     }
+}
+
+/// `val` units of `unit_seconds` seconds since 1970-01-01T00:00:00.
+fn datetime_from_seconds(val: i64, unit_seconds: i64) -> Option<NaiveDateTime> {
+    val.checked_mul(unit_seconds)
+        .and_then(|secs| NaiveDateTime::from_timestamp_opt(secs, 0))
+}
+
+/// `val` units of 1/`per_second` seconds since 1970-01-01T00:00:00, each
+/// `unit_nanos` nanoseconds. As in 3.6.6, a value before 1970 that is not a
+/// whole second is not representable.
+fn datetime_from_fraction(val: i64, per_second: i64, unit_nanos: i64) -> Option<NaiveDateTime> {
+    let nanos = u32::try_from(val % per_second * unit_nanos).ok()?;
+    NaiveDateTime::from_timestamp_opt(val / per_second, nanos)
 }
 
 #[repr(C)]
