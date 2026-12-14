@@ -63,3 +63,17 @@ pub struct PyMemoryViewObject {
 pub unsafe fn PyMemoryView_GET_BUFFER(op: *mut PyObject) -> *const Py_buffer {
     &(*op.cast::<PyMemoryViewObject>()).view
 }
+
+/// `_Py_MEMORYVIEW_RELEASED` in CPython's memoryobject.h.
+const _Py_MEMORYVIEW_RELEASED: c_int = 0x001;
+
+/// Whether the memoryview has been released, e.g. by `memoryview.release()`.
+///
+/// The `view` of a released memoryview still holds the address and length of
+/// the exporter's buffer, which may have been freed since.
+#[allow(non_snake_case)]
+#[inline(always)]
+pub unsafe fn PyMemoryView_IsReleased(op: *mut PyObject) -> bool {
+    let mv = op.cast::<PyMemoryViewObject>();
+    (*mv).flags & _Py_MEMORYVIEW_RELEASED != 0 || (*mv).mbuf.is_null()
+}

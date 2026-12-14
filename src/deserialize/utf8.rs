@@ -50,6 +50,15 @@ pub fn read_input_to_str(
             buffer = unsafe { PyBytes_AS_STRING(ptr) as *const u8 };
             length = unsafe { PyBytes_GET_SIZE(ptr) as usize };
         } else if is_type!(obj_type_ptr, MEMORYVIEW_TYPE) {
+            // CVE-2026-111189: never read the buffer of a released view.
+            if unsafe { PyMemoryView_IsReleased(ptr) } {
+                return Err(DeserializeError::new(
+                    Cow::Borrowed("operation forbidden on released memoryview object"),
+                    0,
+                    0,
+                    "",
+                ));
+            }
             let membuf = unsafe { PyMemoryView_GET_BUFFER(ptr) };
             if unsafe { pyo3::ffi::PyBuffer_IsContiguous(membuf, b'C' as c_char) == 0 } {
                 return Err(DeserializeError::new(
